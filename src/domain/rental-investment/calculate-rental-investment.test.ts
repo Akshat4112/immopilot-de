@@ -234,9 +234,7 @@ describe('rental-investment operating and financing metrics', () => {
     [{ propertyAppreciationRate: 0 }, 'sellingCostRate', 'REQUIRED'],
     [{ sellingCostRate: 0 }, 'propertyAppreciationRate', 'REQUIRED'],
   ] as const)('returns stable validation for %o', (overrides, field, code) => {
-    expect(
-      calculateRentalInvestment(example(overrides as Partial<RentalInvestmentInput>)),
-    ).toMatchObject({
+    expect(calculateRentalInvestment(example(overrides))).toMatchObject({
       status: 'unavailable',
       reason: 'VALIDATION_ERROR',
       error: { field, code },

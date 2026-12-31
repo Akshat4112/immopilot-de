@@ -212,7 +212,7 @@ describe('matched-budget rent-versus-buy', () => {
       'INVALID_TYPE',
     ],
   ] as const)('reports a stable validation error for %o', (overrides, field, code) => {
-    expect(calculateRentVersusBuy(sample(overrides as Partial<RentVersusBuyInput>))).toMatchObject({
+    expect(calculateRentVersusBuy(sample(overrides))).toMatchObject({
       status: 'unavailable',
       reason: 'VALIDATION_ERROR',
       error: { field, code },
