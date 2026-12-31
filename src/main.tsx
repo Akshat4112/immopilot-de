@@ -8,6 +8,7 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/shell.css'
 import './styles/app.css'
+import './styles/payroll-dock.css'
 
 // The original standalone planner stays as the canonical budgeting application.
 // The validated PAP withholding checker is additive, not a replacement for cash flow.
@@ -31,12 +32,12 @@ export function Planner() {
   const plannerFrame = useRef<HTMLIFrameElement>(null)
 
   return (
-    <main style={{ margin: 0, padding: 0, width: '100%', height: '100dvh' }}>
+    <main className="planner-shell">
       <iframe
         ref={plannerFrame}
         title="ImmoPilot Household Wealth Planner"
         src={plannerUrl}
-        style={{ display: 'block', border: 0, width: '100%', height: '100%', minHeight: '100dvh' }}
+        className="planner-frame"
       />
       <Payroll2026Panel plannerFrame={plannerFrame} />
     </main>
