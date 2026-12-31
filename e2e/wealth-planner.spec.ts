@@ -1279,3 +1279,67 @@ test('ETF tax visualizer has an accessible mobile table fallback', async ({ page
   await expect(panel.getByRole('table')).toBeVisible()
   await expect(panel.locator('#etfTaxLiquidation')).toHaveText('Not calculated')
 })
+
+test('mobile payroll dock never obscures the live planner summary @cross-browser', async ({ page }) => {
+  for (const viewport of [
+    { width: 320, height: 700 },
+    { width: 375, height: 568 },
+    { width: 580, height: 812 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('./')
+
+    const frame = page.locator(frameSelector)
+    const planner = page.frameLocator(frameSelector)
+    const kpis = planner.locator('.sticky-kpis')
+    const toggle = page.getByRole('button', { name: '2026 Payroll check' })
+    const panel = page.getByRole('region', { name: '2026 BMF payroll check' })
+    await expect(kpis).toBeVisible()
+    await expect(toggle).toBeVisible()
+
+    const expectSeparateDock = async (open: boolean) => {
+      const frameBox = await frame.boundingBox()
+      const kpiBox = await kpis.boundingBox()
+      const toggleBox = await (open ? page.getByRole('button', { name: 'Close payroll check' }) : toggle).boundingBox()
+      expect(frameBox).not.toBeNull()
+      expect(kpiBox).not.toBeNull()
+      expect(toggleBox).not.toBeNull()
+      if (!frameBox || !kpiBox || !toggleBox) throw new Error('Missing layout bounds')
+      expect(kpiBox.y + kpiBox.height).toBeLessThanOrEqual(frameBox.y + frameBox.height + 1)
+      expect(toggleBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height - 1)
+      expect(toggleBox.y + toggleBox.height).toBeLessThanOrEqual(viewport.height + 1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+      if (open) {
+        const panelBox = await panel.boundingBox()
+        expect(panelBox).not.toBeNull()
+        if (!panelBox) throw new Error('Missing payroll panel bounds')
+        expect(panelBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height - 1)
+        expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(toggleBox.y + 1)
+        expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+      }
+    }
+
+    await expectSeparateDock(false)
+    await toggle.focus()
+    await expect(toggle).toBeFocused()
+    await toggle.press('Enter')
+    await expect(panel).toBeVisible()
+    await expectSeparateDock(true)
+    const close = page.getByRole('button', { name: 'Close payroll check' })
+    await expect(close).toHaveAttribute('aria-expanded', 'true')
+    // Synchronization remains read-only against the existing illustrative scenario.
+    const gross = planner.locator('#grossH')
+    const grossBefore = await gross.inputValue()
+    await panel.getByRole('button', { name: 'Read salary from Household planner' }).click()
+    await expect(panel.getByRole('spinbutton', { name: 'Monthly taxable gross' })).toHaveValue(
+      (Math.round((Number(grossBefore) / 12) * 100) / 100).toString(),
+    )
+    await expect(gross).toHaveValue(grossBefore)
+    await close.focus()
+    await close.press('Space')
+    await expect(panel).toBeHidden()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expectSeparateDock(false)
+    await page.screenshot({ path: test.info().outputPath(`explorer-ux034-payroll-${viewport.width}-${test.info().project.name}.png`) })
+  }
+})

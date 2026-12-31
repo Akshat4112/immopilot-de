@@ -1,0 +1,67 @@
+/* The iframe owns the live wealth-planner KPIs. On compact screens the
+   optional payroll checker gets its own layout space, never covering those KPIs. */
+.planner-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+}
+
+.planner-frame {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+.planner-payroll-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.planner-payroll-panel {
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(76dvh, 740px);
+  overflow-y: auto;
+}
+
+@media (max-width: 580px) {
+  .planner-payroll-dock {
+    position: static;
+    flex: 0 0 auto;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: var(--color-background);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .planner-payroll-launcher {
+    align-self: flex-end;
+    max-width: 100%;
+  }
+
+  .planner-payroll-panel {
+    width: 100%;
+    max-height: min(50dvh, 420px);
+  }
+
+  .planner-payroll-panel label {
+    flex-wrap: wrap;
+  }
+}
+
+@media print {
+  .planner-payroll-dock {
+    display: none;
+  }
+}
