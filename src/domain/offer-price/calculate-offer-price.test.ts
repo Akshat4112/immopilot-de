@@ -328,7 +328,7 @@ describe('PD-007 §11 offer-price boundaries', () => {
       'OUT_OF_RANGE',
     ],
   ] as const)('returns field-specific validation for %o', (overrides, field, code) => {
-    expect(calculateOfferPrice(base(overrides as Partial<OfferPriceInput>))).toMatchObject({
+    expect(calculateOfferPrice(base(overrides))).toMatchObject({
       status: 'unavailable',
       reason: 'VALIDATION_ERROR',
       error: { field, code },
