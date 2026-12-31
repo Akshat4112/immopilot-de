@@ -79,14 +79,14 @@ export function Payroll2026Panel({ plannerFrame }: { plannerFrame: RefObject<HTM
     style: 'currency', currency: 'EUR',
   }).format(value)
   return (
-    <>
+    <div className="planner-payroll-dock">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-controls="pap-payroll-panel"
+        aria-controls={open ? 'pap-payroll-panel' : undefined}
+        className="planner-payroll-launcher"
         style={{
-          position: 'fixed', right: 16, bottom: 16, zIndex: 100,
           border: 0, borderRadius: 12, background: '#175c53',
           color: '#fff', padding: '13px 17px', cursor: 'pointer',
           boxShadow: '0 4px 18px #14362d55', fontWeight: 750,
@@ -98,10 +98,8 @@ export function Payroll2026Panel({ plannerFrame }: { plannerFrame: RefObject<HTM
         <section
           id="pap-payroll-panel"
           aria-label="2026 BMF payroll check"
+          className="planner-payroll-panel"
           style={{
-            position: 'fixed', right: 12, bottom: 75, zIndex: 100,
-            width: 'min(440px, calc(100vw - 24px))',
-            maxHeight: 'min(76dvh, 740px)', overflowY: 'auto',
             padding: 20, borderRadius: 14, background: '#fff',
             color: '#152a40', boxShadow: '0 8px 36px #0004',
             fontFamily: 'system-ui, sans-serif', fontSize: 14,
@@ -187,6 +185,6 @@ export function Payroll2026Panel({ plannerFrame }: { plannerFrame: RefObject<HTM
           </p>
         </section>
       )}
-    </>
+    </div>
   )
 }
