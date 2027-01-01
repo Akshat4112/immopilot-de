@@ -1343,3 +1343,70 @@ test('mobile payroll dock never obscures the live planner summary @cross-browser
     await page.screenshot({ path: test.info().outputPath(`explorer-ux034-payroll-${viewport.width}-${test.info().project.name}.png`) })
   }
 })
+
+test('UX-033 health and report values use the actual first-month household ledger @cross-browser', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const planner = page.frameLocator(frameSelector)
+  await planner.getByRole('button', { name: 'ETF only', exact: true }).click()
+  await planner.locator('[data-switch-profile="single"]').click()
+  await planner.getByRole('tab', { name: /Properties/i }).click()
+  await planner.locator('#existingType').selectOption('mortgage')
+  // An almost repaid loan has a scheduled payment larger than the current
+  // principal. The actual first-month ledger caps it at the outstanding debt.
+  await planner.locator('#existingLoan').fill('500')
+  await planner.locator('#existingRate').fill('0')
+  await planner.locator('#existingEmi').fill('800')
+  await planner.locator('#existingOwner').fill('100')
+  await planner.getByRole('tab', { name: /Household/i }).click()
+  await planner.locator('#incomeMode').selectOption('actual')
+  await planner.locator('#actualH').fill('4000')
+  const expenses = planner.getByRole('button', { name: /Household living expenses/ })
+  if ((await expenses.getAttribute('aria-expanded')) === 'false') await expenses.click()
+
+  const reserve = planner.locator('#healthIndicators .health-item').filter({ hasText: 'Emergency reserve coverage' })
+  const housing = planner.locator('#healthIndicators .health-item').filter({ hasText: 'Housing payment burden' })
+  // Independent expected values: actual housing = 500 + 100, essentials =
+  // 600 + 250 + 650 + 250 + 100; target reserve = 10,000.
+  await expect(planner.locator('#reserveMonths')).toHaveText('5.4 months')
+  await expect(planner.locator('#housingRatio')).toHaveText('15.0%')
+  await expect(reserve.locator('strong')).toHaveText('5.4 months')
+  await expect(housing.locator('strong')).toHaveText('15.0%')
+
+  // A transfer to savings changes the disposable budget, not essential costs.
+  const before = await planner.locator('#kFree').textContent()
+  await planner.locator('#cashSaving').fill('500')
+  await expect(planner.locator('#kFree')).not.toHaveText(before ?? '')
+  await expect(reserve.locator('strong')).toHaveText('5.4 months')
+  await expect(housing.locator('strong')).toHaveText('15.0%')
+  await planner.getByRole('tab', { name: /Reports/i }).click()
+  const report = planner.locator('#reportSummary .report-item').filter({ hasText: 'Housing payments' })
+  await expect(report.locator('strong')).toHaveText(/600\s*€\/mo/)
+})
+
+test('UX-033 unavailable health ratios are not rendered as safe values @cross-browser', async ({ page }) => {
+  await page.goto('./')
+  const planner = page.frameLocator(frameSelector)
+  await planner.getByRole('button', { name: 'ETF only', exact: true }).click()
+  await planner.locator('[data-switch-profile="single"]').click()
+  await planner.getByRole('tab', { name: /Properties/i }).click()
+  await planner.locator('#existingType').selectOption('rent')
+  await planner.locator('#existingRent').fill('0')
+  await planner.getByRole('tab', { name: /Household/i }).click()
+  await planner.locator('#incomeMode').selectOption('actual')
+  await planner.locator('#actualH').fill('0')
+  const expenses = planner.getByRole('button', { name: /Household living expenses/ })
+  if ((await expenses.getAttribute('aria-expanded')) === 'false') await expenses.click()
+  for (const id of ['utilities', 'groceries', 'transport', 'otherInsurance', 'otherDebt']) {
+    await planner.locator('#' + id).fill('0')
+  }
+  await expect(planner.locator('#reserveMonths')).toHaveText('—')
+  await expect(planner.locator('#housingRatio')).toHaveText('—')
+  for (const label of ['Emergency reserve coverage', 'Housing payment burden']) {
+    const card = planner.locator('#healthIndicators .health-item').filter({ hasText: label })
+    await expect(card).toHaveClass('health-item unavailable')
+    await expect(card.locator('strong')).toHaveText('—')
+    await expect(card).toContainText('Unavailable:')
+  }
+})

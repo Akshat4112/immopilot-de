@@ -3688,7 +3688,23 @@ $('guideNext').addEventListener('click',()=>{
 });
 const themeKey='wealthPlanner_theme_v10';function applyTheme(mode){document.body.dataset.theme=mode;$('themeToggle').textContent=mode==='dark'?'☀ Light mode':'◐ Dark mode';try{localStorage.setItem(themeKey,mode)}catch(_){}}applyTheme((()=>{try{return localStorage.getItem(themeKey)}catch(_){return null}})()||((window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light'));$('themeToggle').onclick=()=>applyTheme(document.body.dataset.theme==='dark'?'light':'dark');
 const fmtPct=x=>Number.isFinite(x)?x.toFixed(1)+'%':'—';
-function update(){const z=window.currentSummary;if(!z)return;const {x,c,rent,e,sim}=z;let net=Number(c.net)||0,free=Number(c.free)||0,monthlyHousing=(Number(x.emi)||0)+(Number(x.owner)||0), reserve=Number(x.cashReserve)||0;let essential=Math.max(1,net-free);let months=reserve/essential;let housingRatio=net>0?monthlyHousing/net*100:0, rentalCash=(Number(rent?.first?.cash)||0)/12;let grossDebt=Number(x.loan)||0;let monthlySavings=(Number(x.monthlyH)||0)+(Number(x.monthlyW)||0);let items=[{label:'Emergency reserve coverage',v:`${months.toFixed(1)} months`,detail:'Target cash ÷ modeled monthly outflows',bad:months<3},{label:'Housing payment burden',v:fmtPct(housingRatio),detail:'Mortgage and owner costs ÷ spendable net',bad:housingRatio>35},{label:'Budget after allocations',v:euro(free)+'/month',detail:'After regular costs, investing and savings',bad:free<0},{label:'Rental cash flow (before tax timing)',v:euro(rentalCash)+'/month',detail:'May require additional salary support',bad:rentalCash<0}];$('healthIndicators').innerHTML=items.map(q=>`<div class="health-item ${q.bad?'risk':'ok'}"><small>${q.label}</small><strong>${q.v}</strong><small>${q.detail}</small></div>`).join('');
+function update(){
+ const z=window.currentSummary;if(!z)return;
+ const {x,c,e,sim}=z;
+ // Presentation must use the same actual first-month ledger as the Household
+ // tab. Do not recalculate outflows from net - free (which includes voluntary
+ // allocations and rental proceeds) or use the uncapped contractual mortgage.
+ const net=c.net,free=c.free,monthlyHousing=c.housing,reserve=x.cashReserve;
+ const months=c.essentials>0?reserve/c.essentials:null;
+ const housingRatio=net>0?monthlyHousing/net*100:null;
+ const rentalCash=c.rentalCash,grossDebt=x.loan;
+ const items=[
+  {label:'Emergency reserve coverage',v:months===null?'—':months.toFixed(1)+' months',detail:months===null?'Unavailable: no modeled essential expenses':'Target cash ÷ modeled essential expenses',available:months!==null,bad:months!==null&&months<3},
+  {label:'Housing payment burden',v:housingRatio===null?'—':fmtPct(housingRatio),detail:housingRatio===null?'Unavailable: no spendable net income':'Modeled housing payments ÷ spendable net',available:housingRatio!==null,bad:housingRatio!==null&&housingRatio>35},
+  {label:'Budget after allocations',v:euro(free)+'/month',detail:'After regular costs, investing and savings',available:true,bad:free<0},
+  {label:'Rental cash flow (before tax timing)',v:euro(rentalCash)+'/month',detail:'May require additional salary support',available:true,bad:rentalCash<0}
+ ];
+ $('healthIndicators').innerHTML=items.map(q=>`<div class="health-item ${q.available?(q.bad?'risk':'ok'):'unavailable'}"><small>${q.label}</small><strong>${q.v}</strong><small>${q.detail}</small></div>`).join('');
 const rows=[['Profile',x.profileMode==='single'?'Single':'Married'],['Net household income',euro(net)+'/mo'],['Disposable cash',euro(free)+'/mo'],['Annual disposable cash',euro(free*12)],['Current mortgage balance',euro(grossDebt)],['Housing payments',euro(monthlyHousing)+'/mo'],['ETF holdings',euro(x.start)],['Annualized modeled ETF gain',euro(e.net)],['Rental cash flow before estimated tax',euro(rentalCash)+'/mo'],['Projected horizon',String(x.years)+' years'],['Projected ETF balance',euro(sim.last.portfolio)],['Emergency cash target',euro(reserve)]];
 $('reportSummary').innerHTML=rows.map(q=>`<div class="report-item"><small>${q[0]}</small><strong>${q[1]}</strong></div>`).join('');
 $('horizonControls').querySelectorAll('[data-horizon]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.horizon)===Number(x.years))));
